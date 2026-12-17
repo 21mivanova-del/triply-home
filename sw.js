@@ -1,5 +1,5 @@
 const resources=["./","192.png","512.png","manifest.json","flutter_bootstrap.js","main.dart.js","version.json","canvaskit/canvaskit.js","canvaskit/canvaskit.wasm","assets/AssetManifest.bin","assets/AssetManifest.bin.json","assets/FontManifest.json","assets/NOTICES","assets/assets/icon.png","assets/fonts/MaterialIcons-Regular.otf","assets/fonts/fallback/Roboto-Regular.ttf","assets/shaders/ink_sparkle.frag","assets/shaders/stretch_effect.frag"];
-const cacheName='triply-public-02';
+const cacheName='triply-public-03';
 const root=self.registration.scope;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
@@ -8,7 +8,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  await self.clients.claim();
- await Promise.all(['triply-shell-01','triply-local-01'].map(key=>caches.delete(key)));
+ await Promise.all(['triply-public-02','triply-shell-01','triply-local-01'].map(key=>caches.delete(key)));
 })()));
 self.addEventListener('fetch',event=>{
  const req=event.request;
@@ -18,3 +18,4 @@ self.addEventListener('fetch',event=>{
  }
  event.respondWith(caches.open(cacheName).then(async c=>await c.match(req,{ignoreSearch:true})||fetch(req)));
 });
+
