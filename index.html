@@ -1,43 +1,9 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101114"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Triply"><link rel="apple-touch-icon" href="192.png"><link rel="icon" href="192.png"><link rel="manifest" href="manifest.json"><title>Triply</title>
-<style>
-body{margin:0;background:#101114;color:#f8f8f8;font:16px/1.45 system-ui,sans-serif}
-#gate{box-sizing:border-box;min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#24262b,transparent 65%)}
-form{width:min(100%,358px);min-width:0}header{display:flex;align-items:center;font-size:26px;font-weight:650;gap:14px}img{border-radius:23%;box-shadow:0 6px 22px #0006}
-h1{font-size:30px;letter-spacing:-.7px;line-height:1.15;margin:36px 0 12px}p{color:#c3c4c9;margin:0 0 26px}
-input,button{box-sizing:border-box;width:100%;border-radius:17px;font:inherit;padding:15px 16px}
-input{color:white;background:#ffffff0b;border:1px solid #ffffff38;margin:8px 0 16px}input:focus{outline:2px solid #e6b338}
-button{color:#101114;background:#e6b338;font-weight:650;border:0;cursor:pointer}button:disabled{opacity:.65}#status{margin-top:16px;font-size:14px}
-</style></head>
-<body><main id="gate"><form><header><img width="66" height="66" src="192.png" alt="">Triply</header><section hidden><h1>Вход в Triply</h1><p>Введи пароль сайта. На этом устройстве мы запомним вход.</p><label>Пароль сайта<input type="password" required autocomplete="current-password" maxlength="160"></label><button>Продолжить</button></section><p role="status" id="status">Открываем Triply…</p></form></main>
+<style>body{margin:0;background:#101114;color:white;font:18px system-ui}#splash{position:fixed;inset:0;display:grid;place-content:center;text-align:center}img{margin:auto;border-radius:22%}a{color:#e6b338}</style></head>
+<body><main id="splash"><img width="88" height="88" src="192.png" alt=""><p>Triply</p><a hidden href="./">Повторить загрузку</a></main>
 <script>
-const form=document.querySelector('form'),section=document.querySelector('section'),statusLine=document.querySelector('#status'),button=document.querySelector('button'),input=document.querySelector('input'),version='triply-local-01';
-const msg=s=>statusLine.textContent=s;
-const start=()=>{section.hidden=true;msg('Открываем Triply…');const s=document.createElement('script');s.src='flutter_bootstrap.js';s.onerror=()=>msg('Не удалось загрузить Triply. Обнови страницу.');document.head.appendChild(s);setTimeout(()=>{if(document.querySelector('#gate')){msg('Загрузка занимает больше времени. ');const a=document.createElement('a');a.textContent='Повторить';a.href='./';a.style.color='#e6b338';statusLine.append(a)}},30000)};
-addEventListener('flutter-first-frame',()=>document.querySelector('#gate')?.remove());
-async function init(){
- await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;
- if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));
- const app=await caches.open(version);
- if(await app.match('ready'))return start();
- msg('');section.hidden=false;
- form.onsubmit=async e=>{
- e.preventDefault();button.disabled=true;
- try{
- msg('Загружаем приложение…');
- const resp=await fetch('triply.bin');if(!resp.ok)throw Error();
- const bytes=new Uint8Array(await resp.arrayBuffer());
- const source=await crypto.subtle.importKey('raw',new TextEncoder().encode(input.value.trim()),'PBKDF2',false,['deriveKey']);
- const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.slice(0,16),iterations:600000},source,{name:'AES-GCM',length:256},false,['decrypt']);
- const data=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.subarray(28)));
- const end=data.indexOf(10),files=JSON.parse(new TextDecoder().decode(data.subarray(0,end)));let offset=end+1;
- for(const [path,size] of files){
- const type=({js:'text/javascript',json:'application/json',wasm:'application/wasm',png:'image/png',ttf:'font/ttf',otf:'font/otf'})[path.split('.').pop()]||'application/octet-stream';
- await app.put(path,new Response(data.slice(offset,offset+size),{headers:{'Content-Type':type}}));offset+=size;
- }
- await app.put('ready',new Response('ok'));input.value='';start();
- }catch(err){msg(err.name==='OperationError'?'Пароль не подошёл. Проверь его и попробуй ещё раз.':'Проверь подключение и свободное место на устройстве.');button.disabled=false}
- };
-}
-init().catch(()=>msg('Разреши хранение данных сайта и открой Triply в обычной вкладке Safari, Chrome или Edge.'));
-</script></body></html>
+addEventListener('flutter-first-frame',()=>document.querySelector('#splash')?.remove());
+setTimeout(()=>{const a=document.querySelector('#splash a');if(a)a.hidden=false},20000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
+</script><script src="flutter_bootstrap.js" async></script></body></html>

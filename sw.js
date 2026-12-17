@@ -1,11 +1,20 @@
-const shell='triply-shell-01';
-self.addEventListener('install',e=>e.waitUntil(caches.open(shell).then(c=>c.addAll(['./','./192.png','./512.png','./manifest.json'])).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{
- const url=new URL(e.request.url),root=self.registration.scope;
- if(e.request.method!=='GET'||!url.href.startsWith(root))return;
- const path=url.pathname.slice(new URL(root).pathname.length);
- if(!path||path==='index.html'){e.respondWith(fetch(e.request).catch(()=>caches.match(root)));return}
- if(path==='triply.bin')return;
- e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));
+const resources=["./","192.png","512.png","manifest.json","flutter_bootstrap.js","main.dart.js","version.json","canvaskit/canvaskit.js","canvaskit/canvaskit.wasm","assets/AssetManifest.bin","assets/AssetManifest.bin.json","assets/FontManifest.json","assets/NOTICES","assets/assets/icon.png","assets/fonts/MaterialIcons-Regular.otf","assets/fonts/fallback/Roboto-Regular.ttf","assets/shaders/ink_sparkle.frag","assets/shaders/stretch_effect.frag"];
+const cacheName='triply-public-02';
+const root=self.registration.scope;
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(cacheName);
+ await cache.addAll(resources.map(path=>new Request(new URL(path,root),{cache:'reload'})));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await self.clients.claim();
+ await Promise.all(['triply-shell-01','triply-local-01'].map(key=>caches.delete(key)));
+})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET'||!req.url.startsWith(root))return;
+ if(req.mode==='navigate'){
+   event.respondWith(fetch(req).catch(async()=> (await caches.open(cacheName)).match(root)));return;
+ }
+ event.respondWith(caches.open(cacheName).then(async c=>await c.match(req,{ignoreSearch:true})||fetch(req)));
 });
